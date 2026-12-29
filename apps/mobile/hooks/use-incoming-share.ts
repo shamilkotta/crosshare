@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { AppState, Linking } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
 import Crosshare from '@crosshare/core';
 import { useCrosshare } from '@/context/crosshare-context';
 
@@ -10,6 +10,7 @@ import { useCrosshare } from '@/context/crosshare-context';
  */
 export function useIncomingShare() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { setSelection } = useCrosshare();
 
   useEffect(() => {
@@ -17,7 +18,7 @@ export function useIncomingShare() {
       const shared = Crosshare.getSharedItems();
       if (!shared || (shared.files.length === 0 && !shared.text)) return;
       setSelection(shared);
-      router.navigate('/');
+      if (!navigation.isFocused()) router.navigate('/');
     };
     check();
     // Android reports new shares with an event; iOS opens crosshare://share from its extension.
@@ -29,5 +30,5 @@ export function useIncomingShare() {
       }),
     ];
     return () => subs.forEach((s) => s.remove());
-  }, [router, setSelection]);
+  }, [navigation, router, setSelection]);
 }

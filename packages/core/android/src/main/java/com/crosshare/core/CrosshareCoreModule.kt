@@ -18,7 +18,7 @@ import java.io.FileInputStream
 
 class CrosshareCoreModule : Module() {
   private var pendingShare: Map<String, Any?>? = null
-  private var handledIntent: Intent? = null
+  private var seenLaunchIntent: Intent? = null
 
   private val context: Context
     get() = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
@@ -132,7 +132,10 @@ class CrosshareCoreModule : Module() {
 
     /** Files or text another app shared to Crosshare (or opened with it), once. */
     Function("getSharedItems") {
-      appContext.currentActivity?.intent?.let(::takeShare)
+      appContext.currentActivity?.intent?.takeIf { it !== seenLaunchIntent }?.let {
+        seenLaunchIntent = it
+        takeShare(it)
+      }
       pendingShare.also { pendingShare = null }
     }
 
@@ -162,8 +165,6 @@ class CrosshareCoreModule : Module() {
 
   /** Reads a share or "open with" intent into pendingShare. Returns true if it held something. */
   private fun takeShare(intent: Intent): Boolean {
-    if (intent === handledIntent) return false
-    handledIntent = intent
     // Reopening the app from recents redelivers the original intent.
     if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
     val uris = when (intent.action) {
